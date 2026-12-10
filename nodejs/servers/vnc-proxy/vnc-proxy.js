@@ -45,14 +45,17 @@
         
               if(cors(req,res))return;
               
+              res.setHeader('access-control-allow-origin','*');
+              
+              
               if(req.method=='GET' && req.url=='/files-list'){
                     var files   = fs.readdirSync(transferDir);
                     var txt     = JSON.stringify(files);
-                    res.setHeader('access-control-allow-origin','*');
                     //res.setHeader('access-control-allow-headers','x-filename');
                     res.end(txt);
                     return;
               }
+              
               if(req.method==='GET' && req.url==='/files'){
                     var files   = fs.readdirSync(transferDir);
                     var links   = files.map((f) => `<li><a href="/download/${encodeURIComponent(f)}">${f}</a></li>`).join('');
@@ -98,6 +101,7 @@
               }
               
               if(req.method==='GET' && req.url.startsWith('/download/')){
+                    res.setHeader('access-control-allow-origin','*');
                     var name        = path.basename(decodeURIComponent(req.url.replace('/download/','')));
                     var filePath    = path.join(transferDir,name);
                     
