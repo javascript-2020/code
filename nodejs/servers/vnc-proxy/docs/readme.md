@@ -32,7 +32,7 @@ file uploads and downloads between your local machine and the remote Windows lap
 
 there is a vnc viewer at
 
-[vnc-viewer](https://ext-code.com/utils/misc/vnc-viewer/vnc-viewer.html)
+[vnc-viewer [ext-code.com]](https://ext-code.com/utils/misc/vnc-viewer/vnc-viewer.html)
 
 
 <br>
