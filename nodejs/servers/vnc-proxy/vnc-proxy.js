@@ -10,7 +10,7 @@
 
 */
                                                                                 console.clear();
-                                                                                terminal_title('vnc-proxy-2');
+                                                                                terminal_title('vnc-proxy');
                                                                                 console.log();
                                                                                 console.json=(...args)=>args.forEach(v=>console.log(JSON.stringify(v,null,4)));
                                                                                 //console.json(process.argv);
