@@ -1,6 +1,6 @@
 
 
-## vnc-proxy api
+## ftp-proxy api
 
 
 ### command line arguments
@@ -14,9 +14,9 @@ the server supports the following command line arguments :
 |             |                                 |           |                         |
 |-h, -host    | specify host                    | 0.0.0.0   | -h 192.168.8.139        |
 |             |                                 |           |                         |
-|-vnc-host    | specify vnc host                | 127.0.0.1 | -vnc-host 192.168.8.139 |
+|-ftp-host    | specify ftp host                | 127.0.0.1 | -ftp-host 192.168.8.139 |
 |             |                                 |           |                         |
-|-vnc-port    | specify vnc port                | 5900      | -vnc-port 5900          |
+|-ftp-port    | specify ftp port                | 5900      | -ftp-port 5900          |
 
 
 during operation the server supports the folling keypresses :
@@ -36,19 +36,21 @@ during operation the server supports the folling keypresses :
 ---
 
 
-### start the proxu
+### start the proxy
+
 
 ```
 
-node vnc-proxy 
+node ftp-proxy 
 
 ```
 
 ```
 
-node vnc-proxy -h 0.0.0.0 -p 6080 -vnc-host 127.0.0.1 -vnc-port 5900
+node ftp-proxy -h 0.0.0.0 -p 3001 -ftp-host 192.168.8.139 -vnc-port 2222
 
 ```
+
 
 
 
