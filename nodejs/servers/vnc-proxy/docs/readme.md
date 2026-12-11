@@ -13,7 +13,8 @@ the vnc-proxy server translates websocket traffic to a tcp socket to display a v
 it has no dependencies so can be run as a standalone file
 
 
-
+the vnc-viewer connects to the vnc-proxy by websocket, the proxy then translates web traffic between the 
+vnc server and the vnc-viewer
 
 <br>
 
