@@ -3,7 +3,8 @@
 
 /*
 
-ftp-proxy:d
+//  ftp-proxy:d
+//  version v2.0:
 
 25-04-25
 11-12-26
@@ -15,41 +16,85 @@ ftp-proxy:d
                                                                                 //console.log(process.argv);
                                                                                 console.log();
                                                                                 console.json=v=>console.log(JSON.stringify(v,null,4));
-        var path          = require('path');
-        var fs            = require('fs');
-        var ftp             = require('basic-ftp');
+        var ftp                     = require('basic-ftp');
         
+        var path                    = require('path');
+        var fs                      = require('fs');
         
-        var auth          = argv('auth')||'matt-123';
-        var dir           = argv('d','dir')||'';
-        var port          = argv('p','port')||3001;
-        var ftp_host      = argv('ftp-host')||'192.168.8.212';
-        var ftp_port      = argv('ftp-port')||2222;
+                                                                                libs.df=false;//libs.load=false;
+        var resolve                 = libs('resolve.js',resolve);
+        var {argv,argv_has}         = libs('argv.js','v2.0',{argv,argv_has});
+        var server_cert             = libs('server-cert.js','v2.0',server_cert);
+        var keysmod                 = libs('keys',keysmod);
+        var getmime                 = libs('getmime-min.js',getmime);
         
-        var fsp           = fs.promises;
-        var {O_CREAT}     = fs.constants;
-                                                                                if(0){
-                                                                                  var test   = process.argv[2];
-                                                                                  console.log('test :',test);
-                                                                                  resolve(test);
-                                                                                  
-                                                                                  process.exit();
-                                                                                }
+                                                                                libs.df && console.log();
                                                                                 
-        var client          = new ftp.Client();
-        var params          = {};
-        params.host         = ftp_host;
-        params.port         = ftp_port;
-        params.user         = '';
-        params.password     = 'hello@example.com';
-        params.secure       = false;
-        params.verbose      = false;
+                                                                                
+        var auth                    = argv('auth','auth-123');
+        var dir                     = argv('d','dir','');
+        var host                    = argv('h','host','127.0.0.1');
+        var port                    = argv('p','port',3001);
+        var ftp_host                = argv('ftp-host','192.168.8.159');
+        var ftp_port                = argv('ftp-port',2222);
+        var auto                    = argv_has('auto');
+        
+        
+        
+        var fsp                     = fs.promises;
+        var {O_CREAT}               = fs.constants;
+        
+        var keys                    = keysmod();
+        keys.keypressed             = key=>{
+        
+                                            if(key=='i')info();
+                                            if(key=='b')lib.build();
+                                            
+                                      }//keypressed
+        var {key,cert}              = server_cert();
+        
+        
+        var client                  = new ftp.Client();
+        
+        
+        var abs                     = path.resolve(__dirname,dir);
+        if(!abs.endsWith('/'))abs  += '/';
+        
+        
+        resolve.df    = false;
+        
+        var tmpfile   = 'file.tmp';
+        
+        var remote    = {};
+        remote.dir    = '/Internal shared storage/';
+        
+        
+  //:
+  
+  
+        var server    = require('https').createServer({key,cert});
+        server.on('error',error);
+        server.on('request',request)
+        server.listen(port,host);
+        info();
+        
+        
+  //:
+  
+        var params                  = {};
+        params.host                 = ftp_host;
+        params.port                 = ftp_port;
+        params.user                 = '';
+        params.password             = 'hello@example.com';
+        params.secure               = false;
+        params.verbose              = false;
         
         if(!params.user){
               delete params.user;
         }
         
-        var auto    = true;
+        
+        //auto    = true;
         if(auto){
               (async()=>{
                                                                                 console.log('connecting',params.host,params.port);
@@ -70,64 +115,25 @@ ftp-proxy:d
         }
         
         
-        var getmime       = require('getmime.js');
-        var keys          = require('keys.js');
-        
-        var key;
-        var cert;
-        
-        var abs           = path.resolve(__dirname,dir);
-        if(!abs.endsWith('/')){
-              abs  += '/';
-        }
-        
-        
-        resolve.df    = false;
-        
-        var tmpfile   = 'file.tmp';
-        
-        var remote    = {};
-        remote.dir    = '/Internal shared storage/';
-        
-        
   //:
   
-        setTimeout(init,50);
-        
-        async function init(){
-        
-              load_cert();
-              
-              require('https').createServer({key,cert},request).listen(port,'localhost');
-                                                                                console.log(`listening https://localhost:${port}/`);
-                                                                                console.log();
-                                                                                //console.log('serving :',abs);
-                                                                                //console.log();
+  
+        function info(){
                                                                                 console.log('===');
                                                                                 console.log();
-        }//init
+                                                                                console.log(`        file  :: ${__filename}`);
+                                                                                console.log(`   listening  :: https://${host}:${port}/`);
+                                                                                //console.log(`     serving  :: ${docroot}`);
+                                                                                //serve.enabled && console.log('     serve.enabled');
+                                                                                console.log();
+                                                                                console.log('===');
+                                                                                console.log();
+        }//info
         
         
-        function load_cert(){
-        
-              var load    = '';
-              if(fs.existsSync('key.pem')){
-                    key   = fs.readFileSync('key.pem','utf8');
-                    load += 'key.pem ';
-              }
-              if(fs.existsSync('cert.pem')){
-                    cert    = fs.readFileSync('cert.pem','utf8');
-                    if(load){
-                          load   += ',';
-                    }
-                    load += 'cert.pem';
-              }
-              if(load){
-                                                                                console.log('load',load);
-              }
-              
-        }//load_cert
-        
+        function error(err){
+                                                                                console.error(err);
+        }//error
         
   //:
   
@@ -227,50 +233,15 @@ ftp-proxy:d
         }//req
         
         
-        function resolve(url,docroot=remote.dir){
-                                                                                resolve.df && console.log('=== resolve ===');
-                                                                                resolve.df && console.log('url :',url);
-                                                                                resolve.df && console.log('docroot :',docroot);
-              url         = decodeURI(url);
-                                                                                resolve.df && console.log('url :',url);
-              var p2      = path.resolve(docroot);
-              p2          = normalise(p2);
-                                                                                resolve.df && console.log('p2 :',p2);
-              var file    = path.resolve(docroot,url);
-              file        = normalise(file);
-                                                                                resolve.df && console.log('file :',file);
-              var s       = file.substring(0,p2.length);
-              s           = normalise(s);
-                                                                                resolve.df && console.log('s :',s);
-              var p1      = path.resolve(docroot,s);
-              p1          = normalise(p1);
-                                                                                resolve.df && console.log('p1 :',p1);
-              if(p1!==p2){
-                                                                                resolve.df && console.log('fail');
-                    return false;
-              }
+  //:
+  
+  
+        cors.headers   = function(res){
+        
+              res.setHeader('access-control-allow-origin','*');
+              res.setHeader('access-control-allow-headers','auth,mode,content-type');
               
-              
-              if(url.endsWith('/')){
-                    file   += '/';
-              }
-              
-              file    = normalise(file);
-                                                                                resolve.df && console.log('ok',file);
-              return file;
-              
-              
-              function normalise(path){
-              
-                    if(path[1]==':'){
-                          path    = path.slice(2);
-                    }
-                    path    = path.replaceAll('\\','/');
-                    return path;
-                    
-              }//normalise
-              
-        }//resolve
+        }//header
         
         
         function cors(req,res){
@@ -286,14 +257,6 @@ ftp-proxy:d
               return true;
               
         }//cors
-        
-        
-        cors.headers   = function(res){
-        
-              res.setHeader('access-control-allow-origin','*');
-              res.setHeader('access-control-allow-headers','auth,mode,content-type');
-              
-        }//header
         
         
         function notfound(req,res){
@@ -849,103 +812,663 @@ ftp-proxy:d
   //:
   
   
-        function argv(id0){
+  
+  
+  
+        function terminal_title(str){
+                                                                                console.log(str);
+                                                                                console.log();
+              var esc   = String.fromCharCode(27);
+              var c7    = String.fromCharCode(7);
+              var cmd   = `${esc}]0;${str}${c7}`;
+              process.stdout.write(cmd);
+              
+        }//terminal_title
         
-              var nj    = arguments.length;
+        
+        
+  //:
+  
+  //:
+  //:
+  
+  
+        libs.df         = true;
+        libs.enabled    = true;
+        
+        function libs(name,version,def){
+                                                                                libs.df && process.stdout.write(`libs : ${name} => `);
+                                                                                !libs.list && (libs.list=[]);
+              if(arguments.length==1){
+                    def       = name;
+                    name      = null;
+                    version   = null;
+              }
+              if(arguments.length==2){
+                    def       = version;
+                    version   = null;
+              }
               
-              var ni   = process.argv.length;
-              for(var i=0;i<ni;i++){
+              /*
+              var path    = require('node:path');
+              var base    = path.dirname(require.main.filename);
+              if(lib.base){
+                    base    = lib.base;
+              }
+              */
               
-                    var id2   = process.argv[i];
-                    for(var j=0;j<nj;j++){
+              if(libs.load!==false){
+                    if(name){
                     
-                          var id    = arguments[j];
+                          if(name.endsWith('.js')){
+                                name    = name.slice(0,-3);
+                          }
                           
-                          switch(id2){
+                          var paths   = [];
                           
-                            case id           :
-                            case `-${id}`     :
-                            case `--${id}`    : return process.argv[i+1];
-                            
+                          
+                        //  NODE_PATH
+                        
+                          if(!version){
+                                paths.push(`${name}.js`);
+                          }else{
+                                paths.push(`${name}/${version}/${name}-${version}.js`);
+                                paths.push(`${name}-${version}.js`);
+                          }
+                          
+                          
+                        //  libs/
+                        
+                          if(!version){
+                                paths.push(`./libs/${name}.js`);
+                          }else{
+                                paths.push(`./libs/${name}/${version}/${name}-${version}.js`);
+                                paths.push(`./libs/${name}-${version}.js`);
+                          }
+                          
+                          
+                        //  cwd
+                        
+                          if(!version){
+                                paths.push(`./${name}.js`);
+                          }else{
+                                paths.push(`./${name}-${version}.js`);
+                          }
+                          
+                          
+                          var n   = paths.length;
+                          for(var i=0;i<n;i++){
+                          
+                                var path    = paths[i];
+                                try{
+                                
+                                      result    = require(path);
+                                                                                libs.df && process.stdout.write(path+'\n');
+                                                                                libs.list.push(require.resolve(path));
+                                      return result;
+                                      
+                                }//try
+                                catch(err){
+                                
+                                      if(err.code!=='MODULE_NOT_FOUND')throw err;
+                                      
+                                }//catch
+                                
+                          }//for
+                          
+                    }//name
+              }//load
+                                                                                libs.df && process.stdout.write('def\n');
+              return def;
+              
+        }//libs
+        
+        
+        libs.build   = function(){
+                                                                                console.log('libs.build');
+              var fs          = require('node:fs');
+              var fn          = require.main.filename;
+                                                                                console.log(fn);
+              var txt         = fs.readFileSync(fn,'utf8');
+              
+              var i           = txt.indexOf('/'+'/libs:');
+              i               = txt.indexOf('\n\n\n',i);
+              txt             = txt.slice(0,i+3);
+              
+              libs.list.forEach((abs,i)=>{
+                                                                                console.log(i,abs);
+                    var js    = fs.readFileSync(abs,'utf8');
+                    js        = js.replaceAll('module.exports','//module.exports');
+                    txt      += js;
+                    
+              });
+              
+              var i   = fn.lastIndexOf('.');
+              fn      = fn.slice(0,i)+'-build'+fn.slice(i);
+                                                                                console.log(fn);
+              fs.writeFileSync(fn,txt);
+              
+        }//build
+        
+        
+  //:
+  //libs:
+  //:
+  
+  
+  
+  
+/*
+
+//resolve:
+
+20-08-26
+
+*/
+
+
+        resolve.df    = false;
+        //resolve.df    = true
+        
+        function resolve(requrl,docroot='.'){
+                                                                                resolve.df && console.log('=== resolve v3.0 ===');
+                                                                                resolve.df && console.log('requrl ... : ',requrl);
+                                                                                resolve.df && console.log('docroot .. : ',docroot);
+        // ===
+        
+        
+              var err;
+              try{
+              
+                    requrl    = decodeURI(requrl);
+                    
+              }//try
+              catch(err2){
+              
+                    err   = err2;
+                    
+              }//catch
+              if(err){
+                                                                                resolve.df && console.log('error .... : ',err.message);
+                    var error   = 'invalid url';
+                    return {error};
+              }
+              
+              var url   = requrl;
+              
+              
+        // ===
+                                                                                /*
+                                                                                    theres some annoying errors with \ in the path
+                                                                                    windows supports /, so i restrict to only using /
+                                                                                */
+              if(url.indexOf('\\')!=-1){
+                                                                                resolve.df && console.log('error .... : ','invalid url ( backslash )');
+                    var error   = 'invalid url ( backslash )';
+                    return {error};
+              }
+              
+              
+        // ===
+        
+        
+              url         = url.slice(1);
+                                                                                resolve.df && console.log('url ...... : ',url);
+              var root    = path.resolve(docroot);
+              //root       += path.sep;
+                                                                                resolve.df && console.log('root ..... : ',root);
+              var abs     = path.resolve(docroot,url);
+                                                                                resolve.df && console.log('abs ...... : ',abs);
+                                                                                
+        // ===
+        
+        
+              if(!abs.startsWith(root)){
+                                                                                resolve.df && console.log('error .... : ','invalid docroot');
+                    var error   = 'invalid docroot';
+                    return {error};
+              }
+              
+              if(abs.length>root.length){
+                    if(abs[root.length]!=path.sep){
+                                                                                resolve.df && console.log('error .... : ','invalid docroot-2');
+                          var error   = 'invalid docroot-2';
+                          return {error};
+                    }
+              }
+              
+              if(requrl.endsWith('/')){
+                    abs  += '/';
+              }
+              
+              
+        // ===
+        
+                                                                                resolve.df && console.log('ok ....... : ',abs);
+              return {abs};
+              
+              
+        }//resolve
+        
+        
+        
+/*
+
+//argv:d
+
+18-04-25
+
+
+*/
+
+        function argv(id0,def){
+        
+              var args    = [...arguments];
+              var ids     = [...arguments].slice(0,-1);
+              def         = args.at(-1);
+              
+              var nj    = ids.length;
+              for(var j=0;j<nj;j++){
+              
+                    var id    = ids[j];
+                    
+                    var nk    = process.argv.length;
+                    for(var k=0;k<nk;k++){
+                    
+                          switch(process.argv[k]){
+                          
+                            case id         :
+                            case '-'+id     :
+                            case '--'+id    :
+                                              var v   = process.argv[k+1];
+                                              return v;
+                                              
                           }//switch
                           
-                    }//forj
+                    }///for
                     
-              }//fori
-              
-              return null;
+              }//for
+              return def;
               
         }//argv
         
         
+        function argv_has(id0){
         
-          function terminal_title(str){
-                                                                                console.log(str);
-                                                                                console.log();
-                var esc   = String.fromCharCode(27);
-                var c7    = String.fromCharCode(7);
-                var cmd   = `${esc}]0;${str}${c7}`;
-                process.stdout.write(cmd);
+              var ids   = [...arguments];
+              
+              var nj    = ids.length;
+              for(var j=0;j<nj;j++){
+              
+                    var id    = ids[j];
+                    
+                    var nk    = process.argv.length;
+                    for(var k=0;k<nk;k++){
+                    
+                          switch(process.argv[k]){
+                          
+                            case id         :
+                            case '-'+id     :
+                            case '--'+id    :
+                                              return true;
+                                              
+                          }//switch
+                          
+                    }///for
+                    
+              }//for
+              
+              return false;
+              
+        }//argv_has
+        
+        
+        
+/*
+
+//keys:d
+
+13-11-23
+
+*/
+
+
+        function keysmod(){
+        
+          var obj   = {};
+          
+          
+                if(!process.stdin.isTTY){
+                                                                                console.log('not tty');
+                      return;
+                }
                 
-          }//terminal_title
+                var ctrlc   = '\u0003';
+                var esc     = String.fromCharCode(27);
+                
+                process.stdout.setEncoding('utf8');
+                
+                process.stdin.setRawMode(true);
+                process.stdin.resume();
+                process.stdin.setEncoding('utf8');
+                process.stdin.on('data',keypressed);
+                
+                
+                function keypressed(key){
+                
+                      if(typeof obj.keypressed=='function'){
+                            var result    = obj.keypressed(key);
+                            if(result===false){
+                                  return;
+                            }
+                      }
+                      
+                      if(key==='r'){
+                            if(typeof obj.reload!=='function'){
+                                                                                console.log('reload not enabled');
+                                  return;
+                            }
+                            
+                            rem();
+                            clear();
+                                                                                console.log('reload');
+                            obj.reload();
+                      }
+                      
+                      if(
+                            (key===ctrlc)   ||
+                            (key==='q')     ||
+                            (key===esc)
+                      ){
+                            process.exit();
+                      }
+                      
+                      if(key===' '){
+                            clear();
+                                                                                console.log('---   clear   ---');
+                      }
+                      
+                      if(key==='-'){
+                                                                                console.log('---   ===    ---');
+                      }
+                      
+                }//keypressed
+                
+                
+                obj.rem=function(){return rem()}    //d
+                
+                function rem(){
+                
+                      process.stdin.off('data',keypressed);
+                      
+                }//rem
+                
+                
+                obj.clear=function(){return clear()}    //d
+                
+                function clear(){
+                
+                      var esc   = '\x1B';
+                      process.stdout.write(esc+'c');
+                      //process.stdout.write('\033c');
+                      console.clear();
+                      
+                }//clr
+                
+                
+                
+          return obj;
           
-          
-          
-  //:
-  
-        cert    =
-              '-----BEGIN CERTIFICATE-----\n'                                       +
-              'MIIDcjCCAlqgAwIBAgIBATANBgkqhkiG9w0BAQUFADAlMSMwIQYDVQQDExpsb2Nh\n'  +
-              'bGhvc3QgdGVzdCBjZXJ0aWZpY2F0ZTAeFw0yNTA2MjYxNzQ5MDBaFw0yNjA2MjYx\n'  +
-              'NzQ5MDBaMCUxIzAhBgNVBAMTGmxvY2FsaG9zdCB0ZXN0IGNlcnRpZmljYXRlMIIB\n'  +
-              'IjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqWZ5x4R8GVoRKeXe++SN54Mz\n'  +
-              'UD1BD/eNfmELIedKeof0m/CxXQZn2KyxYzvPmCKM6qv0Y458sadmaG0HQGUb55lm\n'  +
-              'ox6T7U5LjF3C7HM2PZjuQw5Z4nnCEcu/yEcqNU/a5b9noBY132v/0iIvOn5f4ptQ\n'  +
-              'Z8JslU6YmCdznt23rgHUjcOxLYdU8xT53HwEvxZoem8hVIYek+mX2nU8AIj0WMx+\n'  +
-              'piqaxtxFHv6PNmNe6M81ggxLTr7DvECS+Nl+s5ec7uOClsgafKt5ZxvYufsI7vxT\n'  +
-              'C47/Co2TYuNgpIVqmpykg1YxKyElGzSIpB7bzDlqq8erU98kjCYzjTiy67KJuQID\n'  +
-              'AQABo4GsMIGpMAkGA1UdEwQCMAAwIAYDVR0RBBkwF4IJbG9jYWxob3N0hwR/AAAB\n'  +
-              'hwR/AAACMB0GA1UdDgQWBBRN+qxeeW3ngsZaImHYKWaf4ztRkDALBgNVHQ8EBAMC\n'  +
-              'AvQwOwYDVR0lBDQwMgYIKwYBBQUHAwIGCCsGAQUFBwMDBggrBgEFBQcDBAYIKwYB\n'  +
-              'BQUHAwEGCCsGAQUFBwMIMBEGCWCGSAGG+EIBAQQEAwIA5zANBgkqhkiG9w0BAQUF\n'  +
-              'AAOCAQEAgoAgtNpwyHjf/lEaYNxPXU3IuvpBJb0J2pU/vU3ImGTZoCpEjqAnduUB\n'  +
-              'zPIL9jk2xoIn4w2u8h4AALi/0+8/w+Lf39EGVw2v5Obd5/L00aRtYq4syitWh7st\n'  +
-              'cGiJhL6OR6sZw1/Z+MsQWoXn1K8wEusalNs9zTimpn/wt+fFFem5Ao5sFKp7OvxE\n'  +
-              'tJGOIjEq0ErBvbejRMLQTFHaBKsSyA/G8fFyQaAdnOuPHpJJjNfWhrNfr3kxuKsF\n'  +
-              'c7BcCD7p6Q3GVcUsIpAudj6k0ueDottTlQ7PVwiJlWTISvzCrz4dI1dwE7VpZ04Y\n'  +
-              'AZpOcmiSQO2WFjUS/N5y9g+zJs/Osw==\n'                                  +
-              '-----END CERTIFICATE-----\n'
-        ;
+        }//keysmod
         
-        key   =
-              '-----BEGIN RSA PRIVATE KEY-----\n'                                   +
-              'MIIEpAIBAAKCAQEAqWZ5x4R8GVoRKeXe++SN54MzUD1BD/eNfmELIedKeof0m/Cx\n'  +
-              'XQZn2KyxYzvPmCKM6qv0Y458sadmaG0HQGUb55lmox6T7U5LjF3C7HM2PZjuQw5Z\n'  +
-              '4nnCEcu/yEcqNU/a5b9noBY132v/0iIvOn5f4ptQZ8JslU6YmCdznt23rgHUjcOx\n'  +
-              'LYdU8xT53HwEvxZoem8hVIYek+mX2nU8AIj0WMx+piqaxtxFHv6PNmNe6M81ggxL\n'  +
-              'Tr7DvECS+Nl+s5ec7uOClsgafKt5ZxvYufsI7vxTC47/Co2TYuNgpIVqmpykg1Yx\n'  +
-              'KyElGzSIpB7bzDlqq8erU98kjCYzjTiy67KJuQIDAQABAoIBABblbOxUsdlTXSKG\n'  +
-              'mV7+g1eZWiQsQ1D/Kra8Mx7//gcVvTAeljp2lS6qGMfK28I6WUWWvE+AgMYaVDMl\n'  +
-              'GWfQwrbI+yBtD51xibCNM711zQ0CUKHrnKaJwntZSLCvPbs68eE/v6fZmKp8FHW4\n'  +
-              'fR2w2xDr4TBFDRwZJXLbUjtUyHDSQSMUiIfAsJoDTloAsYXGm5bqVv+9mxvli0gp\n'  +
-              'lmiFW3CZCmZC9vjid1Gn4CI3SpwU/Mu6a8ldvA/fU6WnTJ+Wlpi8DcvacmaHLqAd\n'  +
-              'U+CXchyi1/Q6TmG3a82QRIntSLA4R+tr6OLQprMre1C9Mb/e+7L0TG0TCYlKLuvj\n'  +
-              '4W3PgckCgYEA/TEYkDtc0m4nXmPwxYJQkPyMT/BGqvoAcKBu7EF28+bN8de53SHP\n'  +
-              'PREsdFgN/vPGvjHsIXhPyNmRkw+kRYtUCmUWD2SJN0weZ0d+Q3NtGSfLiXIlJwaT\n'  +
-              '/vlyxevVg+JW/8c5sL7Fj4vAVxJCJzYM9Kzvsst4t85eAY/DIp09W6cCgYEAq0d3\n'  +
-              'D7aJwWLi2IdPjW2rJ/bdgLMDUGo0x85RCBH2qb7MPAVenQylcknXXvSLrwv93PbJ\n'  +
-              'w+IQuS1hRXmRLSq24TmOX7hWLILBhUh7bEwQqW6cr0TX4QgkbI8CJNwfyTKqj0ye\n'  +
-              'UEEUCnBaDboTqPAXM9+EAQwzmaSlkQM3VPQ0G58CgYEAve/yyWB/Ba11Ay5eFQzp\n'  +
-              'e5q5d858dQ8O/W6dR8bkgZwHqwF2gRk36kvT2YOlHDmsQkoZJhKnZ7kvp+74AOPA\n'  +
-              'q/uhTPLSrRUBSeEsK1WP5msgGX/ztw8MPx7KpweAKWvGcCL4eErk0ga4x5j+34OA\n'  +
-              'vJxvROW3Lcw2YV2DuZfTy8kCgYABv5gCjA158OV56l+whOcTYFzAfJNTFdJ2G7AO\n'  +
-              'EgjfkLgLAM8HcWKa+Q/+wyZN4iR0RfynSD59dW4hxGzr9hypzembJomSqL8K+kNw\n'  +
-              'RpKA+EUXMO+3N1sP1KHj+G9GoYLGNbUEArYOqTjyHO0oc1L5T5XMYPCB6AFcqpi9\n'  +
-              'AEUr5wKBgQC/m5Eq2XWG2XP1i3G0ut0ierM8+XXw1ydiyAOuHM3aUBwtCirsIBAd\n'  +
-              'kGlVjhwrYIs6DfcPf0hdroPmEHl8BBb1zGUISYZSNhVY2Sxfut26nYAIV85pSmrg\n'  +
-              'Lk1ryU8dYQMT7+7GqxfSaznp6iGm/Blfcnk9YbBOgvs7i6ewJC49kg==\n'          +
-              '-----END RSA PRIVATE KEY-----\n'
-        ;
+        
+        
+        
+/*
+
+//server-cert:
+
+20-08-26
+
+*/
+
+
+        function server_cert(dir='./',load=true){
+        
+              if(typeof arguments[0]=='boolean'){
+                    load    = arguments[0];
+                    dir     = './';
+              }
+              
+              var key;
+              var cert;
+              
+              def();
+              if(load!==false){
+                    load_cert();
+              }
+              
+              return {key,cert};
+              
+              
+              function trim(txt){
+              
+                    return txt.split('\n').map(line=>line.trim()).join('\n');
+                    
+              }//trim
+              
+              
+              function load_cert(){
+              
+                    var fs              = require('node:fs');
+                    var load            = '';
+                    
+                    var fn              = dir+'key.pem';
+                    if(fs.existsSync(fn)){
+                          key           = fs.readFileSync(fn,'utf8');
+                          load         += fn;
+                    }
+                    
+                    var fn              = dir+'cert.pem';
+                    if(fs.existsSync(fn)){
+                          cert          = fs.readFileSync(fn,'utf8');
+                          if(load){
+                                load   += ' ';
+                          }
+                          load         += fn;
+                    }
+                    
+                    if(load){
+                                                                                      console.log('load_cert',load);
+                    }
+                    
+              }//load_cert
+              
+              
+              function def(){
+              
+                    key    = `
+                          -----BEGIN RSA PRIVATE KEY-----
+                          MIIEpAIBAAKCAQEAqvD7kk47a6sNWjX47x7ZuT5aIgQI+W2NaFPJhdsbDw9JkF0k
+                          QGo6aWFIedpX5cBUF1zrZK+P7ku4SCbI2Z+Cueg3b6bAzacQ9HUP6UMXaZHs9EXz
+                          2IeUXKnJmqjaPtah97Z1oazp5B07gPPYbUsf1YeUGyBj5UQqJU+HSOzhv3Hdfdkq
+                          RhtVwQmLZ0v16ayCLYvUBeVuCDm+7G7lLNHsr4+9J9fzip/avP4ZJl0Pz07MpLby
+                          tjqLUdgsL8iH2ObmP55NVaFqVxK0KuEhoM1p9p3JbP3QtxwKhtxNdKZGDk+iZ0Uo
+                          toH2GjjkHg2CHLPSMySD0+08yN+ZqToJEqO2QQIDAQABAoIBADZWI6F9/KVc2gGy
+                          5k4cIFkh2MS3Q6MFj8151LUX0KIY2elpsfxHyAl3QvJ41TfSyugiQTDgHYBB0XId
+                          4fpLGeK+TeDPwLmeQWVzUHt1OBv2prt/AOPzNNW/orXmtnkDALkc5oddz3sTT7bN
+                          zB3xo0zcq9dzlE1sPXlerkIgCiIwKpDi2y9c97L+SFxswvf0R0dpFPkhCyfAbXL5
+                          owHo7hYqLLl7tk+KnMcl+72mp1fNlpUbaMITp5vztry4OL/kCFUdDYd5OFCYClAT
+                          pLGBsLQiSAGh+KOWJVShhlkpkpriWhwQWsPp6fYej7FZ18oZ/UgbOebhWqT2n6RJ
+                          ZwUuIAECgYEA1gr5v2ITmPO+J3CVWNDTWfyZqk+Dy/RpGRnWjX1FdmYrXDwafjI4
+                          h/Y0H+RJ82wlxrRq+SUuRmqBaxa2/nG5Takrg3Qs8X/XHBeGDHrDK7QsQGKGxmOC
+                          I2EKCVZCndaKUUrufXQb2sf23uBVoxpkqvENGLsqiq0gCWIvZQpAnVECgYEAzHMZ
+                          3LTwDmZjb27JGnuozDnKGMagf8Hg50Fm6tAKfvL5YamSZqg4YFJbC01zABfLQUjy
+                          vEB6QfWNlBEFFRm/x9xhD23CVh1sBnoEUHb4IH+OShL+YrzO4YKKwgVrYJfbeT2i
+                          rV6nm4R872rS5HdGzfd3vN1wfVYhB+KnZ7AKjfECgYEAiFNTQDbqPne3/Ayzwm62
+                          vlCpWpTsX6GasrcHNPS9oixun39UbF32LXp9NnbDNvwBj25n16l7sLOzHA7KnIK4
+                          QCNoKIB9A4+l5SmCYj5qQlKuAJAAQSktwPTUXKAJK9hyHla4UUT7XLwRm2CMiqaL
+                          yWhgLAlBjjO3/OIBR7xg7RECgYEArWs8lq+LqEtFMPJB9wrJZWHngRiKb5Pe14ns
+                          aGTLYl9rFWIm4pjyKRHyVCX/1CZarCfabcArc+N7kgrVys4qlLbkRZgObclLJjs9
+                          iZtAYSCRa1etG8eXnEWEuYqrSCXHbpHPeUt+1DWPW+26sTxTfMXadQNINahnIC8r
+                          XJJAgaECgYB4ebF/2oodjZeM1QmKuUpABhBLKRwvVV0M/Eyor3b8muC+XpgbOR5q
+                          VmW3W2dGFtg91DApwpAdZWNM2LwkYxhSIigirP76F8ByBH+Ag0qLw7Dj1qZf0KZF
+                          owZ71DB9vdA02jynFiJVphYPeR/YJBkGMchrYtEdheSaoBhZLbcxcw==
+                          -----END RSA PRIVATE KEY-----
+                    `;
+                    
+                    
+                    cert   = `
+                          -----BEGIN CERTIFICATE-----
+                          MIIDcjCCAlqgAwIBAgIBATANBgkqhkiG9w0BAQUFADAlMSMwIQYDVQQDExpsb2Nh
+                          bGhvc3QgdGVzdCBjZXJ0aWZpY2F0ZTAeFw0yNTA4MDcxMzM0MDBaFw0yNjA4MDcx
+                          MzM0MDBaMCUxIzAhBgNVBAMTGmxvY2FsaG9zdCB0ZXN0IGNlcnRpZmljYXRlMIIB
+                          IjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqvD7kk47a6sNWjX47x7ZuT5a
+                          IgQI+W2NaFPJhdsbDw9JkF0kQGo6aWFIedpX5cBUF1zrZK+P7ku4SCbI2Z+Cueg3
+                          b6bAzacQ9HUP6UMXaZHs9EXz2IeUXKnJmqjaPtah97Z1oazp5B07gPPYbUsf1YeU
+                          GyBj5UQqJU+HSOzhv3HdfdkqRhtVwQmLZ0v16ayCLYvUBeVuCDm+7G7lLNHsr4+9
+                          J9fzip/avP4ZJl0Pz07MpLbytjqLUdgsL8iH2ObmP55NVaFqVxK0KuEhoM1p9p3J
+                          bP3QtxwKhtxNdKZGDk+iZ0UotoH2GjjkHg2CHLPSMySD0+08yN+ZqToJEqO2QQID
+                          AQABo4GsMIGpMAkGA1UdEwQCMAAwIAYDVR0RBBkwF4IJbG9jYWxob3N0hwR/AAAB
+                          hwR/AAACMB0GA1UdDgQWBBSHZcPoMBEl4CkjiDq3EA/JHX72BDALBgNVHQ8EBAMC
+                          AvQwOwYDVR0lBDQwMgYIKwYBBQUHAwIGCCsGAQUFBwMDBggrBgEFBQcDBAYIKwYB
+                          BQUHAwEGCCsGAQUFBwMIMBEGCWCGSAGG+EIBAQQEAwIA5zANBgkqhkiG9w0BAQUF
+                          AAOCAQEAEbQGZsY4maCkkCbpKTiO2sOZBLlbjVxGIt8/YPBTpA0pppfzRYIL0l+r
+                          qDcSIvd+oJx2ctQnxsIABJhwTo6ibOJXpB6g4O7jG1gWciajyQK8MwYVp/UrYfVF
+                          FM+JopxryEHzv3pZ6tLWPgZ/uKme9vJ2f62gDxKl+L7glW1OZqlzsgqes5yXIln9
+                          GevVRUeoxKO7dvV3oVdI8lauY2MFoTHahkY1TDV0L/ysuaWixulp4qw6sxIuk9Ij
+                          oz1EuTyR1PdxBTtvjjb5jGs6uynAtRzBJjoWYcwZWRRJtcpd9Rdhshe1VBo0Fn+L
+                          R59dH9TiW6uixGS88c3LslTRbW57qw==
+                          -----END CERTIFICATE-----
+                    `;
+                    
+                    key     = trim(key);
+                    cert    = trim(cert);
+                    
+              }//def
+              
+        }//server_cert
+        
+        
+        
+/*
+
+//getmime:
+
+20-08-26
+
+*/
+
+
+        function getmime(filename){
+        
+              var list    = {
+              
+                  // text
+                  
+                    'txt'       : 'text/plain',
+                    'html'      : 'text/html',
+                    'htm'       : 'text/html',
+                    'css'       : 'text/css',
+                    'js'        : 'text/javascript',
+                    'json'      : 'application/json',
+                    'csv'       : 'text/csv',
+                    'xml'       : 'application/xml',
+                    'mjs'       : 'text/javascript',
+                    'cjs'       : 'text/javascript',
+                    'map'       : 'application/json',
+                    'wasm'      : 'application/wasm',
+                    'manifest'  : 'application/manifest+json',
+                    
+                    
+                  // images
+                  
+                    'jpg'       : 'image/jpeg',
+                    'jpeg'      : 'image/jpeg',
+                    'png'       : 'image/png',
+                    'gif'       : 'image/gif',
+                    'webp'      : 'image/webp',
+                    'svg'       : 'image/svg+xml',
+                    'ico'       : 'image/x-icon',
+                    'bmp'       : 'image/bmp',
+                    'tiff'      : 'image/tiff',
+                    'avif'      : 'image/avif',
+                    'heic'      : 'image/heic',
+                    'heif'      : 'image/heif',
+                    
+                    
+                  // audio
+                  
+                    'mp3'       : 'audio/mpeg',
+                    'wav'       : 'audio/wav',
+                    'oga'       : 'audio/ogg',
+                    'm4a'       : 'audio/mp4',
+                    'flac'      : 'audio/flac',
+                    'aac'       : 'audio/aac',
+                    'opus'      : 'audio/opus',
+                    'm3u8'      : 'application/x-mpegURL',
+                    
+                    
+                    
+                  // video
+                  
+                    'mp4'       : 'video/mp4',
+                    'webm'      : 'video/webm',
+                    'mov'       : 'video/quicktime',
+                    'avi'       : 'video/x-msvideo',
+                    'mkv'       : 'video/x-matroska',
+                    'ogg'       : 'video/ogg',
+                    'ogv'       : 'video/ogg',
+                    
+                    
+                  // fonts
+                  
+                    'woff'      : 'font/woff',
+                    'woff2'     : 'font/woff2',
+                    'ttf'       : 'font/ttf',
+                    'otf'       : 'font/otf',
+                    
+                    
+                  // docs
+                  
+                    'pdf'       : 'application/pdf',
+                    'doc'       : 'application/msword',
+                    'docx'      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'xls'       : 'application/vnd.ms-excel',
+                    'xlsx'      : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'ppt'       : 'application/vnd.ms-powerpoint',
+                    'pptx'      : 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                    'md'        : 'text/markdown',
+                    'odt'       : 'application/vnd.oasis.opendocument.text',
+                    'ods'       : 'application/vnd.oasis.opendocument.spreadsheet',
+                    
+                    
+                  // archives
+                  
+                    'zip'       : 'application/zip',
+                    'tar'       : 'application/x-tar',
+                    'gz'        : 'application/gzip',
+                    'rar'       : 'application/vnd.rar',
+                    '7z'        : 'application/x-7z-compressed',
+                    
+                  // binary
+                  
+                    'bin'       : 'application/octet-stream',
+                    'exe'       : 'application/octet-stream',
+                    'dmg'       : 'application/x-apple-diskimage'
+                    
+                    
+              };
+              
+              var i       = filename.lastIndexOf('.');
+              var ext     = filename.slice(i+1);
+              
+              var def     = 'application/octet-stream';
+              var mime    = list[ext]||def
+              
+              return mime;
+              
+        }//getmime
         
         
         
