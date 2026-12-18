@@ -9,8 +9,10 @@
 
 
 */
+        var version='v1.0.0';
+        var df=true,did='vnc-proxy';
                                                                                 console.clear();
-                                                                                terminal_title('vnc-proxy');
+                                                                                terminal_title(did+' '+version);
                                                                                 console.log();
                                                                                 console.json=(...args)=>args.forEach(v=>console.log(JSON.stringify(v,null,4)));
                                                                                 //console.json(process.argv);
