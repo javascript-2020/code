@@ -13,8 +13,10 @@ https://github.com/javascript-2020/code/blob/main/nodejs/servers/file-server/fil
 02-11-26
 
 */
+        var version   = 'v2.0.0';
+        var df=true,did='file-server';
                                                                                 console.clear();
-                                                                                terminal_title('file-server');
+                                                                                terminal_title(did+' '+version);
                                                                                 console.log();
                                                                                 console.json=(...args)=>args.forEach(v=>console.log(JSON.stringify(v,null,4)));
                                                                                 //console.json(process.argv);
@@ -29,14 +31,15 @@ https://github.com/javascript-2020/code/blob/main/nodejs/servers/file-server/fil
         var keysmod                 = libs('keys',keysmod);
                                                                                 libs.df && console.log();
                                                                                 
-        var fsp                     = fs.promises;
-        var {O_CREAT}               = fs.constants;
-        
         var auth                    = argv('auth','auth-123');
         var dir                     = argv('d','dir','');
         var host                    = argv('h','host','127.0.0.1');
         var port                    = argv('p','port',3000);
         serve.enabled               = argv_has('s','serve')
+        
+        
+        var fsp                     = fs.promises;
+        var {O_CREAT}               = fs.constants;
         
         var keys                    = keysmod();
         keys.keypressed             = key=>{
@@ -91,8 +94,8 @@ https://github.com/javascript-2020/code/blob/main/nodejs/servers/file-server/fil
   
   
         async function request(req,res){
-        console.log(req.method,req.url);
-        
+                                                                                //console.log(req.method,req.url);
+                                                                                
               res.setHeader('cache-control','no-store');
               res.setHeader('access-control-allow-origin','*');
               res.setHeader('access-control-allow-headers','auth,mode,content-type');
@@ -857,7 +860,6 @@ https://github.com/javascript-2020/code/blob/main/nodejs/servers/file-server/fil
               var c7    = String.fromCharCode(7);
               var cmd   = `${esc}]0;${str}${c7}`;
                                                                                 process.stdout.write(cmd);
-                                                                                
         }//terminal_title
         
         
