@@ -11,34 +11,40 @@
 
 
 */
+
+        var version='v2.0.0';
+        var df=true,did='ftp-proxy';
                                                                                 console.clear();
-                                                                                terminal_title('ftp-proxy');
+                                                                                terminal_title(did+' '+version);
                                                                                 //console.log(process.argv);
                                                                                 console.log();
                                                                                 console.json=v=>console.log(JSON.stringify(v,null,4));
+                                                                                
         var ftp                     = require('basic-ftp');
         
         var path                    = require('path');
         var fs                      = require('fs');
         
-                                                                                libs.df=false;//libs.load=false;
+                                                                                libs.df=false;libs.load=false;
         var resolve                 = libs('resolve.js',resolve);
         var {argv,argv_has}         = libs('argv.js','v2.0',{argv,argv_has});
         var server_cert             = libs('server-cert.js','v2.0',server_cert);
         var keysmod                 = libs('keys',keysmod);
         var getmime                 = libs('getmime-min.js',getmime);
-        
                                                                                 libs.df && console.log();
                                                                                 
-                                                                                
         var auth                    = argv('auth','auth-123');
-        var dir                     = argv('d','dir','');
+        //var dir                     = argv('d','dir','');
         var host                    = argv('h','host','127.0.0.1');
-        var port                    = argv('p','port',3001);
+        var port                    = argv('p','port',3003);
+        
+        var auto                    = argv_has('auto');
         var ftp_host                = argv('ftp-host','192.168.8.159');
         var ftp_port                = argv('ftp-port',2222);
-        var auto                    = argv_has('auto');
-        
+        var ftp_user                = argv('ftp-user','');
+        var ftp_pass                = argv('ftp-pass','hello@example.com');
+        var ftp_secure              = argv_has('ftp-secure');
+        var ftp_verbose             = argv('ftp-verbose',false);
         
         
         var fsp                     = fs.promises;
@@ -57,16 +63,22 @@
         var client                  = new ftp.Client();
         
         
-        var abs                     = path.resolve(__dirname,dir);
-        if(!abs.endsWith('/'))abs  += '/';
+        //var abs                     = path.resolve(__dirname,dir);
+        //if(!abs.endsWith('/'))abs  += '/';
         
         
-        resolve.df    = false;
+        resolve.df                  = false;
         
-        var tmpfile   = 'file.tmp';
+        var tmpfile                 = 'file.tmp';
         
-        var remote    = {};
-        remote.dir    = '/Internal shared storage/';
+        var remote                  = {};
+        remote.dir                  = '/';
+        //remote.dir    = '/Internal shared storage/';
+        
+        
+        
+        var file                    = {};
+        var dir                     = {};
         
         
   //:
@@ -81,24 +93,23 @@
         
   //:
   
-        var params                  = {};
-        params.host                 = ftp_host;
-        params.port                 = ftp_port;
-        params.user                 = '';
-        params.password             = 'hello@example.com';
-        params.secure               = false;
-        params.verbose              = false;
-        
-        if(!params.user){
-              delete params.user;
-        }
-        
-        
+  
         //auto    = true;
         if(auto){
               (async()=>{
-                                                                                console.log('connecting',params.host,params.port);
+              
+                    var params                  = {};
+                    params.host                 = ftp_host;
+                    params.port                 = ftp_port;
+                    params.user                 = ftp_user;
+                    params.password             = ftp_pass;
+                    params.secure               = ftp_secure;
+                    params.verbose              = ftp_verbose;
+                    
+                    if(!params.user)delete params.user;
+                    
                     client.ftp.verbose    = params.verbose;
+                                                                                console.log('connecting',params.host,params.port);
                     try{
                     
                           await client.access(params);
@@ -158,10 +169,16 @@
               var handled   = true;
               switch(mode){
               
-                case 'connect'      : connect(req,res);           break;
-                case 'disconnect'   : disconnect(req,res);        break;
-                case 'status'       : status(req,res);            break;
-                
+                case 'connect'      :
+                                      connect(req,res);
+                                      break;
+                case 'disconnect'   :
+                                      disconnect(req,res);
+                                      break;
+                case 'status'       :
+                                      status(req,res);
+                                      break;
+                                      
                 default             : handled   = false;
                 
               }//switch
@@ -171,31 +188,74 @@
               }
               
               
+              var url               = transform(req.url);
+              var {abs:fn,error}    = resolve(url,remote.dir);
+              if(error){
+                                                                                badreq(req,res,error);
+                    return;
+              }
+              
+/*
               var fn    = resolve.req(req);
               if(fn===false){
                                                                                 request.log(req);
                     badreq(req,res,'invalid url');
                     return;
               }
-              
-              
-              var mode      = req.headers.mode;
+*/
+
+
                                                                                 request.log(req,mode,fn);
               var handled   = true;
               switch(mode){
               
-                case 'mkfile'       : mkfile(req,res,fn);         break;
-                case 'rmfile'       : rmfile(req,res,fn);         break;
-                case 'rmdir'        : rmdir(req,res,fn);          break;
-                case 'mkdir'        : mkdir(req,res,fn);          break;
-                case 'readdir'      : readdir(req,res,fn);        break;
-                case 'dir-clear'    : dirclear(req,res,fn);       break;
-                case 'load'         : load(req,res,fn);           break;
-                case 'save'         : save(req,res,fn);           break;
-                case 'upload'       : upload(req,res,fn);         break;
-                case 'download'     : download(req,res,fn);       break;
-                
-                default             : handled   = false;
+                case 'mkfile'         :
+                case 'file.create'    :
+                                        file.create(req,res,fn);
+                                        break;
+                case 'rmfile'         :
+                case 'file.delete'    :
+                                        file.delete(req,res,fn);
+                                        break;
+                                        
+                case 'download'       :
+                case 'load'           :
+                case 'file.load'      :
+                                        file.load(req,res,fn);
+                                        break;
+                case 'upload'         :
+                case 'save'           :
+                case 'file.save'      :
+                                        file.save(req,res,fn);
+                                        break;
+/*
+                case 'upload'       :
+                                      upload(req,res,fn);
+                                      break;
+                case 'download'     :
+                                      download(req,res,fn);
+                                      break;
+*/
+
+                case 'rmdir'          :
+                case 'dir.delete'     :
+                                        dir.delete(req,res,fn);
+                                        break;
+                case 'mkdir'          :
+                case 'dir.create'     :
+                                        dir.create(req,res,fn);
+                                        break;
+                case 'readdir'        :
+                case 'dir.read'       :
+                                        dir.read(req,res,fn);
+                                        break;
+                case 'dir-clear'      :
+                case 'dir.clear'      :
+                                        dir.clear(req,res,fn);
+                                        break;
+                                        
+                                        
+                default               : handled   = false;
                 
               }//switch
               
@@ -217,12 +277,10 @@
               }
               str   = str.map((str,i)=>str.padEnd(spc[i]));
               str   = str.join(' ');
-              
-              console.log(str);
-              
+                                                                                console.log(str);
         }//log
         
-        
+/*
         resolve.req   = function(req){
         
               var url       = req.url;
@@ -231,6 +289,24 @@
               return result;
               
         }//req
+*/
+
+
+        function transform(url){
+        
+              switch(url){
+              
+                /*
+                case '/'    :
+                              url   = '/index.html';
+                                                            break;
+                */
+                
+              }//switch
+              
+              return url;
+              
+        }//transform
         
         
   //:
@@ -354,7 +430,25 @@
                     return;
               }
               
-              await client.close();
+              var err;
+              
+              try{
+              
+                    await client.close();
+                    
+              }//try
+              catch(err2){
+              
+                    err   = err2;
+                    
+              }//catch
+              if(err){
+                                                                                console.error(err);
+                    cors.headers(res);
+                    res.writeHead(400);
+                    res.end(err.toString());
+                    return;
+              }
               
               var ok    = 'ok';
               var str   = JSON.stringify({ok});
@@ -377,7 +471,9 @@
   //:
   
   
-        async function mkfile(req,res,fn){
+        function mkfile(req,res,fn){return file.create(req,res,fn)}
+        
+        file.create   = async function(req,res,fn){
         
               var err;
               try{
@@ -402,10 +498,12 @@
               cors.headers(res);
               res.end('ok');
               
-        }//mkdir
+        }//file.create
         
         
-        async function rmfile(req,res,fn){
+        async function rmfile(req,res,fn){return file.delete(req,res,fn)}
+        
+        file.delete   = async function(req,res,fn){
         
               var err;
               try{
@@ -428,10 +526,89 @@
               cors.headers(res);
               res.end('ok');
               
-        }//rmfile
+        }//file.delete
         
         
+        async function load(req,res,fn){return file.load(req,res,fn)}
+        
+        file.load   = async function(req,res,fn){
+        
+              if(!await remote.exists(fn)){
+                    notfound(req,res);
+                    return;
+              }
+              
+              var mime      = getmime(fn);
+              
+              var err;
+              try{
+              
+                    await client.downloadTo(tmpfile,fn);
+                    var stream    = fs.createReadStream(tmpfile);
+                    
+              }//try
+              catch(err2){
+              
+                    err   = err2;
+                    
+              }//catch
+              if(err){
+                    var error   = err.toString();
+                    badreq(req,res,error);
+                    return;
+              }//err
+              
+              cors.headers(res);
+              res.writeHead(200,{'content-type':mime});
+              stream.pipe(res);
+              stream.on('end',()=>fs.unlinkSync(tmpfile));
+              
+        }//file.load
+        
+        
+        async function save(req,res,fn){return file.save(req,res,fn)}
+        
+        file.save   = async function(req,res,fn){
+        
+              var stream    = fs.createWriteStream(tmpfile);
+              req.pipe(stream);
+              req.on('end',end);
+              
+              
+              async function end(){
+              
+                    var err;
+                    try{
+                    
+                          await client.uploadFrom(tmpfile,fn);
+                          fs.unlinkSync(tmpfile);
+                          
+                    }//try
+                    catch(err2){
+                    
+                          err   = err2;
+                          
+                    }//catch
+                    if(err){
+                          var error   = err.toString();
+                          badreq(req,res,error);
+                          return;
+                    }//err
+                    
+                    cors.headers(res);
+                    res.writeHead(200);
+                    res.end();
+                    
+              }//end
+              
+        }//file.save
+        
+        
+  //:
+  
+  
         async function rmdir(req,res,fn){
+        
         
               var err;
               try{
@@ -457,9 +634,11 @@
         }//rmdir
         
         
-        async function deldir(path){
+        async function deldir(path){return dir.delete(req,res,fn)}
         
-              try {
+        dir.delete    = async function(req,res,fn){
+        
+              try{
               
                   var list    = await client.list(path);
                   for(var item of list){
@@ -482,10 +661,12 @@
                                                                                 
               }//catch
               
-        }//del
+        }//dir.delete
         
         
-        async function mkdir(req,res,fn){
+        async function mkdir(req,res,fn){return dir.create(req,res,fn)}
+        
+        dir.create    = async function(req,res,fn){
         
               var err;
               try{
@@ -509,11 +690,14 @@
               res.writeHead(200);
               res.end('ok');
               
-        }//mkdir
+        }//dir.create
         
         
-        async function readdir(req,res,fn){console.log('readdir',fn);
+        async function readdir(req,res,fn){return dir.read(req,res,fn)}
         
+        dir.read    = async function(req,res,fn){
+                                                                                console.log('dir.read',fn);
+                                                                                
               if(!await remote.exists(fn)){
                     notfound(req,res);
                     return;
@@ -522,7 +706,24 @@
               var dirs    = [];
               var files   = [];
               
-              var list    = await client.list(fn);
+              var err;
+              try{
+              
+                    var list    = await client.list(fn);
+                    
+              }//try
+              catch(err2){
+              
+                    err   = err2;
+                    
+              }//catch
+              if(err){
+                    cors.headers(res);
+                    res.writeHead(400);
+                    res.end(err.toString());
+                    return;
+              }
+              
               list.forEach(file=>{
               
                     if(file.name=='.' || file.name=='..'){
@@ -544,10 +745,12 @@
               res.writeHead(200);
               res.end(str);
               
-        }//readdir
+        }//dir.read
         
         
-        async function dirclear(req,res,fn){
+        async function dirclear(req,res,fn){return dir.clear(req,res,fn)}
+        
+        dir.clear   = async function(req,res,fn){
                                                                                 console.log('dirclear',fn);
               var err;
               try{
@@ -613,9 +816,12 @@
               res.end('ok');
               
               
-        }//dirclear
+        }//dir.clear
         
         
+  //:
+  
+  
         async function stat(full){
         
               var i     = full.lastIndexOf('/');
@@ -648,77 +854,10 @@
         }//stat
         
         
-        async function load(req,res,fn){
-        
-              if(!await remote.exists(fn)){
-                    notfound(req,res);
-                    return;
-              }
-              
-              var mime      = getmime(fn);
-              
-              var err;
-              try{
-              
-                    await client.downloadTo(tmpfile,fn);
-                    var stream    = fs.createReadStream(tmpfile);
-                    
-              }//try
-              catch(err2){
-              
-                    err   = err2;
-                    
-              }//catch
-              if(err){
-                    var error   = err.toString();
-                    badreq(req,res,error);
-                    return;
-              }//err
-              
-              cors.headers(res);
-              res.writeHead(200,{'content-type':mime});
-              stream.pipe(res);
-              stream.on('end',()=>fs.unlinkSync(tmpfile));
-              
-        }//load
-        
-        
-        async function save(req,res,fn){
-        
-              var stream    = fs.createWriteStream(tmpfile);
-              req.pipe(stream);
-              req.on('end',end);
-              
-              
-              async function end(){
-              
-                    var err;
-                    try{
-                    
-                          await client.uploadFrom(tmpfile,fn);
-                          fs.unlinkSync(tmpfile);
-                          
-                    }//try
-                    catch(err2){
-                    
-                          err   = err2;
-                          
-                    }//catch
-                    if(err){
-                          var error   = err.toString();
-                          badreq(req,res,error);
-                          return;
-                    }//err
-                    
-                    cors.headers(res);
-                    res.writeHead(200);
-                    res.end();
-                    
-              }//end
-              
-        }//save
-        
-        
+  //:
+  
+/*
+
         async function upload(req,res,fn){
         
               var stream    = fs.createWriteStream(tmpfile);
@@ -785,12 +924,15 @@
               
         }//download
         
-        
+*/
+
+
   //:
   
   
-        remote.exists   = async function(path){console.log('remote.exists');
-        
+        remote.exists   = async function(path){
+                                                                                console.log('remote.exists',path);
+                                                                                
               if(path.endsWith('/')){
                     path    = path.slice(0,-1);
               }
@@ -798,11 +940,11 @@
               var i         = path.lastIndexOf('/');
               var dir       = path.slice(0,i+1);
               var fn        = path.slice(i+1);
-              console.log(dir);
-              console.log(fn);
+                                                                                console.log('dir',dir);
+                                                                                console.log('fn',fn);
               var list      = await client.list(dir);
               var exists    = list.some(item=>item.name===fn);
-              console.log(exists);
+                                                                                console.log(exists);
               return exists;
               
         }//exists
@@ -967,12 +1109,11 @@
 */
 
 
-        resolve.df    = false;
-        //resolve.df    = true
+        resolve.df    = true
         
         function resolve(requrl,docroot='.'){
                                                                                 resolve.df && console.log('=== resolve v3.0 ===');
-                                                                                resolve.df && console.log('requrl ... : ',requrl);
+                                                                                resolve.df && console.log('requrl ... : ',requrl,requrl.length);
                                                                                 resolve.df && console.log('docroot .. : ',docroot);
         // ===
         
@@ -990,7 +1131,7 @@
               }//catch
               if(err){
                                                                                 resolve.df && console.log('error .... : ',err.message);
-                    var error   = 'invalid url';
+                    var error   = 'invalid url ( decodeURI )';
                     return {error};
               }
               
@@ -1000,7 +1141,7 @@
         // ===
                                                                                 /*
                                                                                     theres some annoying errors with \ in the path
-                                                                                    windows supports /, so i restrict to only using /
+                                                                                    windows supports /, so for now restrict to only using /
                                                                                 */
               if(url.indexOf('\\')!=-1){
                                                                                 resolve.df && console.log('error .... : ','invalid url ( backslash )');
@@ -1012,12 +1153,17 @@
         // ===
         
         
-              url         = url.slice(1);
+              url           = url.slice(1);
                                                                                 resolve.df && console.log('url ...... : ',url);
-              var root    = path.resolve(docroot);
-              //root       += path.sep;
+              var root      = path.resolve(docroot);
+              if(root!='/'){
+                    root   += path.sep;
+              }
                                                                                 resolve.df && console.log('root ..... : ',root);
               var abs     = path.resolve(docroot,url);
+              if(requrl.endsWith('/') && requrl.length>1){
+                    abs  += '/';
+              }
                                                                                 resolve.df && console.log('abs ...... : ',abs);
                                                                                 
         // ===
@@ -1029,6 +1175,7 @@
                     return {error};
               }
               
+/*
               if(abs.length>root.length){
                     if(abs[root.length]!=path.sep){
                                                                                 resolve.df && console.log('error .... : ','invalid docroot-2');
@@ -1036,12 +1183,10 @@
                           return {error};
                     }
               }
-              
-              if(requrl.endsWith('/')){
-                    abs  += '/';
-              }
-              
-              
+*/
+
+
+
         // ===
         
                                                                                 resolve.df && console.log('ok ....... : ',abs);
