@@ -13,6 +13,8 @@ https://github.com/javascript-2020/code/blob/main/nodejs/servers/file-server/fil
 02-11-26
 
 */
+
+
         var version   = 'v2.0.0';
         var df=true,did='file-server';
                                                                                 console.clear();
@@ -20,6 +22,8 @@ https://github.com/javascript-2020/code/blob/main/nodejs/servers/file-server/fil
                                                                                 console.log();
                                                                                 console.json=(...args)=>args.forEach(v=>console.log(JSON.stringify(v,null,4)));
                                                                                 //console.json(process.argv);
+                                                                                
+                                                                                
         var path                    = require('node:path');
         var fs                      = require('node:fs');
         
